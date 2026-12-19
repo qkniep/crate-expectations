@@ -62,6 +62,16 @@ criterion = { package = "codspeed-criterion-compat", version = "4", features = [
 criterion = { version = "0.8", features = ["html_reports"] }
 {%- endif %}
 
+# Otherwise `cargo bench` also runs the built-in harness, which rejects criterion's
+# options and so breaks e.g. `cargo bench -- --save-baseline main`.
+[lib]
+bench = false
+{% if kind == "binary" %}
+[[bin]]
+name = "{{ project-name }}"
+path = "src/main.rs"
+bench = false
+{% endif %}
 [[bench]]
 name = "bench"
 harness = false

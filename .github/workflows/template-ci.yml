@@ -31,7 +31,9 @@ jobs:
             args: "-d kind=library -d publish=true"
           - name: internal-library
             args: "-d kind=library -d publish=false"
+          # The short project name proves that formatting doesn't depend on its length.
           - name: application
+            project: app
             args: "-d kind=binary -d publish=false"
           # Exercises the binary publish path: release-dist.yml plus the App-token
           # release-plz variant (release-plz-app.yml), both linted by actionlint.
@@ -47,6 +49,8 @@ jobs:
           # swaps in release-plz-app.yml, which actionlint then validates.
           - name: library-with-fuzzing
             args: "-d kind=library -d publish=true -d fuzzing=true -d release_app_token=true"
+    env:
+      PROJECT: ${{ matrix.project || 'testproj' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -93,15 +97,21 @@ jobs:
           # create the parent), so make it first.
           mkdir -p "$RUNNER_TEMP/gen"
           # shellcheck disable=SC2086  # intentional word-splitting of the arg list
-          cargo generate --path ./template --name testproj --silent \
+          cargo generate --path ./template --name "$PROJECT" --silent \
             --destination "$RUNNER_TEMP/gen" $ARGS
 
       - name: Run full check suite
-        working-directory: ${{ runner.temp }}/gen/testproj
+        working-directory: ${{ runner.temp }}/gen/${{ env.PROJECT }}
         run: just check
 
+      # `just check` only compiles the benchmarks. `--quick` is a criterion option,
+      # so this fails if `cargo bench` also runs a built-in harness.
+      - name: Run benchmarks
+        working-directory: ${{ runner.temp }}/gen/${{ env.PROJECT }}
+        run: cargo bench -- --quick
+
       - name: Lint generated workflows
-        working-directory: ${{ runner.temp }}/gen/testproj
+        working-directory: ${{ runner.temp }}/gen/${{ env.PROJECT }}
         run: actionlint
 
   no-std-build:
