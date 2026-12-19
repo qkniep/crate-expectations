@@ -33,6 +33,9 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           toolchain: ${{ steps.msrv.outputs.version }}
+          # The default is `deny`, but an old compiler may warn about things that
+          # the current one doesn't. This job only checks that the crate builds.
+          build-warnings: warn
 
       - name: Ensure Cargo.lock
         env:
