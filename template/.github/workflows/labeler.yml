@@ -36,7 +36,6 @@ jobs:
       - name: Sync labels
         uses: crazy-max/ghaction-github-labeler@092cfbf23c7572d3b5d55be3d667ede3df412e52 # v7.0.0
         with:
-          yaml-file: .github/labels.yml
           # PRs preview changes in the logs without applying; pushes to main
           # apply the set, deleting any labels not listed above.
           dry-run: ${{ github.event_name == 'pull_request' }}
