@@ -44,8 +44,26 @@ on:
     branches: [main]
 
 jobs:
+  # Merging the release PR publishes all of main, and a publish can't be undone.
+  # rust.yml runs in parallel, so the release job can't rely on it. This is a job
+  # of its own so that no test code runs where the crates.io token is.
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.repository.private }} # public repos only — see header
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-setup
+        with:
+          tools: nextest
+      - name: Tests
+        run: cargo nextest run --all-targets --all-features --locked
+
   release-plz-release:
     name: Release-plz release
+    needs: test
     runs-on: ubuntu-latest
     if: ${{ !github.event.repository.private }} # public repos only — see header
     concurrency:
